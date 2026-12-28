@@ -11,6 +11,7 @@ import 'resize-observer-polyfill';
 import 'proxy-polyfill';
 
 import './domParserTextHtml';
+import './domPrototypeAccessors';
 import './elementAppendPrepend';
 import './focusPreventScroll';
 import './htmlMediaElement';
