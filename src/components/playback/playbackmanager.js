@@ -37,6 +37,7 @@ import { MediaError } from 'types/mediaError';
 import { getMediaError } from 'utils/mediaError';
 import { bindSkipSegment } from './skipsegment.ts';
 import * as bitrateTest from 'utils/bitrateTest';
+import { requestCachedTranscode } from 'utils/transcodeCache';
 
 const UNLIMITED_ITEMS = -1;
 
@@ -2834,6 +2835,41 @@ export class PlaybackManager {
                     });
                 });
             });
+        };
+
+        /**
+         * Asks the server to transcode a video for this device in the background, so it can be played later.
+         * @param {object} item The item.
+         * @param {object} options The playback options (startPositionTicks, mediaSourceId, audioStreamIndex, subtitleStreamIndex).
+         * @returns {Promise<object|null>} The cached transcode, or null if this device can play the video without HLS transcoding.
+         */
+        self.prepareTranscode = async function (item, options) {
+            const startPosition = options.startPositionTicks || 0;
+            const player = getPlayer(item, options, true);
+            const apiClient = ServerConnections.getApiClient(item.ServerId);
+
+            // These have to be the same steps as for playback, otherwise the transcode would not fit
+            const maxBitrate = await detectBitrate(item, item.MediaType);
+            const deviceProfile = await player.getDeviceProfile(item);
+            const mediaSource = await getPlaybackMediaSource(player, apiClient, deviceProfile, item, options.mediaSourceId, {
+                maxBitrate,
+                startPosition,
+                isPlayback: null,
+                audioStreamIndex: options.audioStreamIndex,
+                subtitleStreamIndex: options.subtitleStreamIndex,
+                startIndex: null,
+                enableDirectPlay: null,
+                enableDirectStream: null,
+                allowVideoStreamCopy: null,
+                allowAudioStreamCopy: null
+            });
+
+            const { playMethod } = createStreamInfo(apiClient, item.MediaType, item, mediaSource, startPosition, player);
+            if (playMethod !== 'Transcode' || mediaSource.TranscodingSubProtocol !== 'hls') {
+                return null;
+            }
+
+            return requestCachedTranscode(item.ServerId, mediaSource.TranscodingUrl, startPosition);
         };
 
         self.getPlaybackMediaSources = function (item, options) {

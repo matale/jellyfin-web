@@ -1082,6 +1082,17 @@ div.itemDetailGalleryLink.defaultCardBackground {
     font-weight: 400;
 }
 
+.btnPrepareTranscode {
+    .detailButton-content {
+        flex-direction: row;
+    }
+
+    .detailButton-text {
+        margin-top: 0;
+        margin-inline-start: 0.4em;
+    }
+}
+
 @media all and (max-width: 62.5em) {
     .detailButtonHideonMobile {
         display: none !important;

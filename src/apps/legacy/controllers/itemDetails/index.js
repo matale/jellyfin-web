@@ -52,6 +52,8 @@ import 'elements/emby-ratingbutton/emby-ratingbutton';
 import 'elements/emby-scroller/emby-scroller';
 import 'elements/emby-select/emby-select';
 
+import createPrepareTranscodeButton from './prepareTranscodeButton';
+
 import 'styles/scrollstyles.scss';
 
 /** Item types that use a list view for their children. */
@@ -1939,6 +1941,7 @@ export default function (view, params) {
         Promise.all([getPromise(apiClient, pageParams), apiClient.getCurrentUser()]).then(([item, user]) => {
             currentItem = item;
             reloadFromItem(instance, page, pageParams, item, user);
+            prepareTranscodeButton.show(item);
         }).catch((error) => {
             console.error('failed to get item or current user: ', error);
         });
@@ -2087,6 +2090,7 @@ export default function (view, params) {
     function onPlayerChange() {
         renderTrackSelections(view, self, currentItem);
         setTrailerButtonVisibility(view, currentItem);
+        void prepareTranscodeButton.refresh();
     }
 
     function onUserDataChanged({ Data }) {
@@ -2107,6 +2111,7 @@ export default function (view, params) {
 
     let currentItem;
     const self = this;
+    const prepareTranscodeButton = createPrepareTranscodeButton(view, getPlayOptions);
 
     function init() {
         const apiClient = getApiClient();
@@ -2132,6 +2137,7 @@ export default function (view, params) {
             renderSubtitleSelections(view, self._currentPlaybackMediaSources);
             refreshSelectedVersion();
         });
+        bindAll(view, '.selectAudio, .selectSubtitles', 'change', () => prepareTranscodeButton.refresh());
         view.addEventListener('viewshow', function (e) {
             const page = this;
 
@@ -2161,6 +2167,7 @@ export default function (view, params) {
             self._unsubscribeUserData?.();
             self._unsubscribeUserData = null;
             Events.off(playbackManager, 'playerchange', onPlayerChange);
+            prepareTranscodeButton.hide();
             libraryMenu.setTransparentMenu(false);
         });
         view.addEventListener('viewdestroy', function () {
@@ -2177,6 +2184,7 @@ export default function (view, params) {
         if (!selectedId || !currentItem || selectedId === currentItem.Id) {
             reloadPlayButtons(view, currentItem);
             reloadUserDataButtons(view, currentItem);
+            prepareTranscodeButton.show(currentItem);
             return;
         }
 
@@ -2203,6 +2211,7 @@ export default function (view, params) {
             renderVideoSelections(view, self._currentPlaybackMediaSources);
             renderAudioSelections(view, self._currentPlaybackMediaSources);
             renderSubtitleSelections(view, self._currentPlaybackMediaSources);
+            prepareTranscodeButton.show(versionItem);
         }).catch(function (err) {
             console.error('failed to load alternate version item', err);
         });

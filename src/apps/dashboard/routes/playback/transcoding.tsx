@@ -32,11 +32,18 @@ import SimpleAlert from 'components/SimpleAlert';
 
 const CONFIG_KEY = 'encoding';
 
+/** The encoding options, including those that are not part of the SDK yet. */
+interface TranscodingConfig extends EncodingOptions {
+    EnableTranscodeCache?: boolean
+    TranscodeCacheRetentionDays?: number
+    TranscodeCacheMaxSizeGb?: number
+}
+
 export const action = async ({ request }: ActionFunctionArgs) => {
     const api = ServerConnections.getApi();
     if (!api) throw new Error('No Api instance available');
 
-    const data = await request.json() as EncodingOptions;
+    const data = await request.json() as TranscodingConfig;
 
     await getSystemApi(api)
         .updateNamedConfiguration({ key: CONFIG_KEY, body: data });
@@ -51,8 +58,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 };
 
 export const Component = () => {
-    const { data: initialConfig, isPending, isError } = useNamedConfiguration<EncodingOptions>(CONFIG_KEY);
-    const [ config, setConfig ] = useState<EncodingOptions | null>(null);
+    const { data: initialConfig, isPending, isError } = useNamedConfiguration<TranscodingConfig>(CONFIG_KEY);
+    const [ config, setConfig ] = useState<TranscodingConfig | null>(null);
     const navigation = useNavigation();
     const actionData = useActionData() as ActionData | undefined;
     const submit = useSubmit();
@@ -891,6 +898,54 @@ export const Component = () => {
                                     htmlInput: {
                                         min: 10,
                                         max: 3600,
+                                        step: 1
+                                    }
+                                }}
+                            />
+
+                            <FormControl>
+                                <FormControlLabel
+                                    label={globalize.translate('EnableTranscodeCache')}
+                                    control={
+                                        <Checkbox
+                                            name='EnableTranscodeCache'
+                                            checked={config.EnableTranscodeCache}
+                                            onChange={onCheckboxChange}
+                                        />
+                                    }
+                                />
+                                <FormHelperText>{globalize.translate('EnableTranscodeCacheHelp')}</FormHelperText>
+                            </FormControl>
+
+                            <TextField
+                                name='TranscodeCacheRetentionDays'
+                                value={config.TranscodeCacheRetentionDays}
+                                onChange={onConfigChange}
+                                label={globalize.translate('LabelTranscodeCacheRetentionDays')}
+                                helperText={globalize.translate('LabelTranscodeCacheRetentionDaysHelp')}
+                                type='number'
+                                slotProps={{
+                                    htmlInput: {
+                                        required: true,
+                                        min: 1,
+                                        max: 365,
+                                        step: 1
+                                    }
+                                }}
+                            />
+
+                            <TextField
+                                name='TranscodeCacheMaxSizeGb'
+                                value={config.TranscodeCacheMaxSizeGb}
+                                onChange={onConfigChange}
+                                label={globalize.translate('LabelTranscodeCacheMaxSizeGb')}
+                                helperText={globalize.translate('LabelTranscodeCacheMaxSizeGbHelp')}
+                                type='number'
+                                slotProps={{
+                                    htmlInput: {
+                                        required: true,
+                                        min: 0,
+                                        max: 100000,
                                         step: 1
                                     }
                                 }}
