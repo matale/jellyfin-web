@@ -144,6 +144,11 @@
   "optionalDependencies": {
     "sass-embedded": "1.107.0"
   },
+  "overrides": {
+    "epubjs": {
+      "@xmldom/xmldom": "0.8.15"
+    }
+  },
   "browserslist": [
     "last 2 Firefox versions",
     "last 2 Chrome versions",
